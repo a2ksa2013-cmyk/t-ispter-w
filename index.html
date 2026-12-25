@@ -2584,19 +2584,22 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
         list.length
           ? list
               .map((item, idx) => {
-                const st = state.checks[item.id] || "";
-                const rowClass = st === "done" ? "is-done" : st === "not-done" ? "is-not-done" : "";
                 const numLabel = item.num || (idx + 1);
                 return `
-                  <div class="req-row ${rowClass}">
-                    <span class="item-num-badge">${numLabel}</span>
-                    <div class="req-text">${item.text}</div>
-                    <div class="row-controls">${renderTriStateHtml(item.id)}</div>
-                  </div>
+                  <tr>
+                    <td>${numLabel}</td>
+                    <td>${item.text}</td>
+                    <td>
+                      <div class="row-controls">
+                        ${renderAttachButtonHtml(item.id)}
+                        ${renderTriStateHtml(item.id)}
+                      </div>
+                    </td>
+                  </tr>
                 `;
               })
               .join("")
-          : `<div class="empty-note">لا توجد بنود مطابقة للبحث</div>`;
+          : `<tr><td colspan="3" class="empty-note">لا توجد بنود مطابقة للبحث</td></tr>`;
 
       const renderDocsHtml = (list) =>
         list.length
@@ -2678,7 +2681,18 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
         }
 
         <div class="sub-group-title"><span>متطلبات الفريق (${filteredTeam.length})</span></div>
-        <div class="req-grid">${renderTeamHtml(filteredTeam)}</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>م</th>
+                <th>المتطلب / الفقرة</th>
+                <th>الحالة وإرفاق شاهد</th>
+              </tr>
+            </thead>
+            <tbody>${renderTeamHtml(filteredTeam)}</tbody>
+          </table>
+        </div>
 
         <div class="sub-group-title"><span>أهم الوثائق المطلوبة (${filteredDocs.length})</span></div>
         <div class="req-grid">${renderDocsHtml(filteredDocs)}</div>
