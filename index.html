@@ -32,7 +32,7 @@
       --partial: #b87314;
       --font-body: "IBM Plex Sans Arabic", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
       --font-heading: "Tajawal", "IBM Plex Sans Arabic", sans-serif;
-      --font-editorial: "Amiri", "IBM Plex Sans Arabic", serif;
+      --font-editorial: "IBM Plex Sans Arabic", "Tajawal", sans-serif;
     }
 
     * {
@@ -1254,7 +1254,7 @@
       font-size: 16px;
       font-weight: 800;
       color: #fff4d2;
-      letter-spacing: 0.2px;
+      letter-spacing: normal;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
       line-height: 1.35;
     }
@@ -1554,7 +1554,7 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
       <button type="button" class="drawer-item" data-view="interview">
         <span class="drawer-item-left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-          <span>٤. مقابلة المديرة</span>
+          <span>٤. بنك الأسئلة</span>
         </span>
       </button>
 
@@ -3355,7 +3355,6 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
         viewport.appendChild(buildWelcomeWithGreetingCard());
         viewport.appendChild(buildRecordsDomainsCard());
         viewport.appendChild(buildEvidenceMatrixCard());
-        viewport.appendChild(buildInterviewCard());
         viewport.appendChild(buildSectionCard("schedule", SECTIONS_DATA.schedule));
         viewport.appendChild(buildDriveStructureCard());
         viewport.appendChild(buildInfoCloudCard());
@@ -3369,7 +3368,7 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
       } else if (state.view === "evidence") {
         viewport.appendChild(buildEvidenceMatrixCard());
       } else if (state.view === "interview") {
-        viewport.appendChild(buildInterviewCard());
+        /* محاور المقابلة محذوفة — يظهر بنك الأسئلة فقط */
       } else if (state.view === "drive") {
         viewport.appendChild(buildDriveStructureCard());
       } else if (state.view === "cloud") {
@@ -3727,7 +3726,6 @@ document.addEventListener("input",function(e){
   TEAM_REQUIREMENTS.concat(REQUIRED_DOCUMENTS).forEach(function(t){add(t,"requirements","المتطلبات والوثائق")});
   RECORDS_DOMAINS.forEach(function(d){d.items.forEach(function(t){add(t,"records","السجلات الأساسية")})});
   EVIDENCE_MATRIX_ITEMS.forEach(function(t){add(t,"evidence","مصفوفة الشواهد")});
-  INTERVIEW_ITEMS.forEach(function(it){add(it.topic,"interview","المقابلة")});
   CLOUD_TAGS.forEach(function(t){add(t.name,"cloud","سحابة المعلومات")});
   DRIVE_FOLDERS.forEach(function(f){add(f.name,"drive","هيكلة Drive")});
   Object.keys(state.attachments).forEach(function(k){add(state.attachments[k].name,"cloud","مرفق")});
@@ -4001,7 +3999,7 @@ function buildQuestionBankCard(){
 }
 function ensureDrawerQB(){
  if($("#twDrawerQB"))return;
- var interviewBtn=$('[data-view="interview"]');if(!interviewBtn)return;
+ var interviewBtn=$('[data-view="interview"]');if(!interviewBtn||interviewBtn.textContent.indexOf("بنك الأسئلة")>=0)return;
  var btn=interviewBtn.cloneNode(true);btn.id="twDrawerQB";btn.removeAttribute("data-view");btn.classList.remove("active");
  var spans=btn.querySelectorAll("span");
  for(var i=spans.length-1;i>=0;i--){if(spans[i].textContent.trim()){spans[i].textContent="بنك الأسئلة";break}}
@@ -4023,5 +4021,10 @@ window.__tw2={syncCoverLogin:syncCoverLogin,buildQuestionBankCard:buildQuestionB
 })();
 </script>
 
+<style>
+/* إصلاح ترابط الحروف العربية في كل النصوص — دون تغيير التنسيق أو القالب أو حجم الشاشة */
+*{letter-spacing:normal!important}
+.cover-welcome-text,.welcome-banner-body,.school-greeting-quote,.closing-text,.closing-sig-stamp{font-family:var(--font-body)!important}
+</style>
 </body>
 </html>
