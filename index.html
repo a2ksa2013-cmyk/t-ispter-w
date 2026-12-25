@@ -1487,9 +1487,9 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             <span>الخاتمة والشكر</span>
           </button>
-          <button type="button" class="cover-icon-action" id="coverBtnVisitors" title="عدد الزائرين (تلقائي)">
+          <button type="button" class="cover-icon-action" id="coverBtnVisitors" title="عدد الزائرات">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <span>الزائرون</span>
+            <span>عدد الزائرات</span>
             <span class="cover-visitor-badge" id="coverVisitorCount">1</span>
           </button>
         </div>
@@ -3559,7 +3559,8 @@ html,body,.app-shell,.cover-screen{height:100vh;height:100dvh}
 var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var ROLE_KEY="tispter_role",CODE_KEY="tispter_manager_code",SNAP_KEY="tispter_snapshot",SYNC_KEY="tispter_cloud_ts";
 function isManager(){try{return localStorage.getItem(ROLE_KEY)==="manager"}catch(e){return false}}
-function managerCode(){try{return localStorage.getItem(CODE_KEY)||"800800"}catch(e){return "800800"}}
+function managerCode(){try{return localStorage.getItem(CODE_KEY)||"666666"}catch(e){return "666666"}}
+function askNewManagerCode(){var stored=null;try{stored=localStorage.getItem(CODE_KEY)}catch(e){}if(stored&&stored!=="666666")return;var nc=prompt("هذا أول دخول بالرمز الافتراضي.\nأدخلي رمزاً جديداً للمديرة من ٤ أرقام فأكثر:","");if(nc===null){showToast("سيُطلب تغيير رمز المديرة عند الدخول القادم");return}nc=nc.trim();if(/^\d{4,}$/.test(nc)&&nc!=="666666"){try{localStorage.setItem(CODE_KEY,nc)}catch(e){}showToast("تم تغيير رمز المديرة إلى الرمز الجديد")}else showToast("لم يُغيّر الرمز — أدخلي ٤ أرقام فأكثر مختلفة عن الافتراضي عند الدخول القادم")}
 function snapshot(){try{var raw=localStorage.getItem(STORAGE_KEY);if(raw)localStorage.setItem(SNAP_KEY,JSON.stringify({at:new Date().toISOString(),data:raw}))}catch(e){}}
 function dedupeLists(){var changed=false;["parents","teachers","students"].forEach(function(k){var seen={},out=[];(state.lists[k]||[]).forEach(function(r){var n=String(r["رقم الجوال"]||"").replace(/\D/g,"");if(n&&!seen[n]){seen[n]=1;out.push(r)}else if(n)changed=true;else out.push(r)});if(out.length!==(state.lists[k]||[]).length)changed=true;state.lists[k]=out});return changed}
 function readiness(){
@@ -3611,7 +3612,7 @@ function applyRole(){
  var cb=$("#twCodeBtn");if(cb)cb.style.display=mgr?"":"none";
  var tag=$("#twRoleTag");if(tag)tag.textContent=mgr?"وضع المديرة":"وضع المشاهدة";
  /* تسميات صادقة وإصلاح عدّادات */
- var vis=$("#coverBtnVisitors");if(vis){vis.title="عدد مرات فتح التطبيق على هذا الجهاز";var s=vis.querySelector("span");if(s&&s.textContent==="الزائرون")s.textContent="فتحات الجهاز"}
+ var vis=$("#coverBtnVisitors");if(vis){vis.title="عدد الزائرات";var s=vis.querySelector("span");if(s&&(s.textContent==="الزائرون"||s.textContent==="فتحات الجهاز"))s.textContent="عدد الزائرات"}
  ["inpTeachersCount","inpStudentsCount"].forEach(function(id){var el=document.getElementById(id);if(el){el.placeholder="غير مدخل";if(el.value==="0")el.value=""}});
  $$("[data-export]",vp).forEach(function(b){if(/CSV/.test(b.textContent))b.textContent="تنزيل Excel"});
  /* عدّاد المصفوفة: المنجز لا مجموع البنود */
@@ -3843,14 +3844,14 @@ function buildExtras(){
   if(b.id==="twRestoreBtn"){try{var snap=JSON.parse(localStorage.getItem(SNAP_KEY)||"null");if(!snap){showToast("لا توجد نسخة محلية سابقة");return}if(confirm("استعادة النسخة المحلية من "+new Date(snap.at).toLocaleString("ar-SA")+"؟")){localStorage.setItem(STORAGE_KEY,snap.data);loadSavedState();window.render();showToast("تمت الاستعادة")}}catch(err){showToast("تعذرت الاستعادة")}}
   if(b.id==="twRoleBtn"){
    if(isManager()){try{localStorage.removeItem(ROLE_KEY)}catch(err){}window.render();showToast("تم القفل — وضع المشاهدة")}
-   else{var code=prompt("أدخلي رمز المديرة:");if(code===managerCode()){try{localStorage.setItem(ROLE_KEY,"manager")}catch(err){}window.render();showToast("تم تفعيل وضع المديرة");cloudPush(false)}else if(code!==null)showToast("الرمز غير صحيح")}
+   else{var code=prompt("أدخلي رمز المديرة:");if(code!==null&&code.trim()===managerCode()){try{localStorage.setItem(ROLE_KEY,"manager")}catch(err){}window.render();showToast("تم تفعيل وضع المديرة");askNewManagerCode();window.render();cloudPush(false)}else if(code!==null)showToast("الرمز غير صحيح")}
   }
   if(b.id==="twCodeBtn"&&isManager()){var nc=prompt("الرمز الجديد للمديرة (٤ أرقام على الأقل):");if(nc&&nc.trim().length>=4){try{localStorage.setItem(CODE_KEY,nc.trim())}catch(err){}showToast("تم تغيير رمز المديرة")}else if(nc!==null)showToast("الرمز قصير")}
  });
 }
 document.addEventListener("click",function(e){if(!isManager()&&e.target.closest("#drawerBtnSurveyExcel,#drawerBtnSchedulePdf,#coverBtnExcel,#coverBtnPdf")){e.preventDefault();e.stopImmediatePropagation();showToast("الرفع لوضع المديرة فقط — ادخلي بالرمز من القائمة")}},true);
 /* فتحات الجهاز: لا زيادة عند الضغط */
-document.addEventListener("click",function(e){if(e.target.closest("#coverBtnVisitors")){e.preventDefault();e.stopImmediatePropagation();showToast("فتحات هذا الجهاز: "+state.visitorsCount)}},true);
+document.addEventListener("click",function(e){if(e.target.closest("#coverBtnVisitors")){e.preventDefault();e.stopImmediatePropagation();showToast("عدد الزائرات: "+state.visitorsCount)}},true);
 /* تهيئة */
 buildExtras();
 if(dedupeLists()){try{saveState()}catch(e){}}
@@ -3887,7 +3888,8 @@ window.__tw={readiness:readiness,isManager:isManager,cloudPush:cloudPush,cloudPu
 var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var ROLE_KEY="tispter_role",CODE_KEY="tispter_manager_code",QB_KEY="tispter_qb_answers";
 function isMgr(){try{return localStorage.getItem(ROLE_KEY)==="manager"}catch(e){return false}}
-function mgrCode(){try{return localStorage.getItem(CODE_KEY)||"800800"}catch(e){return "800800"}}
+function mgrCode(){try{return localStorage.getItem(CODE_KEY)||"666666"}catch(e){return "666666"}}
+function askNewCode(){var stored=null;try{stored=localStorage.getItem(CODE_KEY)}catch(e){}if(stored&&stored!=="666666")return;var nc=prompt("هذا أول دخول بالرمز الافتراضي.\nأدخلي رمزاً جديداً للمديرة من ٤ أرقام فأكثر:","");if(nc===null){toast("سيُطلب تغيير رمز المديرة عند الدخول القادم");return}nc=nc.trim();if(/^\d{4,}$/.test(nc)&&nc!=="666666"){try{localStorage.setItem(CODE_KEY,nc)}catch(e){}toast("تم تغيير رمز المديرة إلى الرمز الجديد")}else toast("لم يُغيّر الرمز — أدخلي ٤ أرقام فأكثر مختلفة عن الافتراضي عند الدخول القادم")}
 function toast(m){if(typeof showToast==="function")showToast(m);else alert(m)}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 /* ===== ١) صفة الدخول بالغلاف ===== */
@@ -3903,7 +3905,7 @@ function syncCoverLogin(){
    var v=sel.value;
    if(v==="manager"&&!isMgr()){
     var c=prompt("دخول المديرة فقط لإضافة المرفقات وتعديلها.\nأدخلي رمز المديرة:","");
-    if(c!==null&&c.trim()===mgrCode()){try{localStorage.setItem(ROLE_KEY,"manager")}catch(e){}toast("تم تفعيل وضع المديرة")}
+    if(c!==null&&c.trim()===mgrCode()){try{localStorage.setItem(ROLE_KEY,"manager")}catch(e){}toast("تم تفعيل وضع المديرة");askNewCode()}
     else if(c!==null)toast("الرمز غير صحيح");
    }else if(v==="lock"){
     try{localStorage.removeItem(ROLE_KEY)}catch(e){}
@@ -3926,13 +3928,16 @@ function enhanceWitness(){
  if(isMgr()){var old=$("#twSchoolWitness");if(old)old.remove();return}
  $$("[data-attach-id]").forEach(function(el){
   var att=(typeof state!=="undefined"&&state.attachments)?state.attachments[el.dataset.attachId]:null;
+  if(!att){el.style.display="none";return}
   el.style.display="";
-  el.classList.toggle("tw-witness-empty",!att);
+  el.classList.remove("tw-witness-empty");
   var sp=el.querySelector("span");if(sp)sp.textContent="عرض الشاهد";
-  el.title=att?att.name:"لا يوجد شاهد مرفق بعد";
+  el.title=att.name;
  });
+ var attachBar=$(".school-attach-bar");
+ if(attachBar)attachBar.style.display=(typeof state!=="undefined"&&state.schoolAttach)?"":"none";
  var fileBtn=$("#btnSchoolAttachFile");
- if(fileBtn&&!$("#twSchoolWitness")){
+ if(fileBtn&&(typeof state!=="undefined"&&state.schoolAttach)&&!$("#twSchoolWitness")){
   var vb=document.createElement("button");vb.type="button";vb.id="twSchoolWitness";vb.className=fileBtn.className||"mini-btn";
   vb.innerHTML="<span>عرض الشاهد</span>";
   fileBtn.parentElement.insertBefore(vb,fileBtn.nextSibling);
