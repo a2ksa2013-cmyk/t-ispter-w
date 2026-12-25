@@ -3692,6 +3692,7 @@ function applyRole(){
   var isAttach=el.hasAttribute("data-attach-id");
   if(isAttach){var att=state.attachments[el.dataset.attachId];
     if(!mgr&&att){el.style.display="";var sp=el.querySelector("span");if(sp&&sp.textContent!=="عرض الشاهد")sp.textContent="عرض الشاهد";el.title=att.name;return}
+    if(!mgr&&!att&&/^(rec_|ev_)/.test(el.dataset.attachId)){el.style.display="";el.classList.add("tw-witness-empty");var sp2=el.querySelector("span");if(sp2)sp2.textContent="عرض الشاهد";el.title="لا يوجد شاهد مرفق بعد في هذا البند";return}
     if(!mgr&&!att){el.style.display="none";return}
     el.style.display="";return}
   var edit=EDIT_IDS.indexOf(el.id)>=0||el.hasAttribute("data-clear")||el.hasAttribute("data-remove-attach")||el.hasAttribute("data-attach-excel")||el.classList.contains("danger")||/^(تفريغ|مسح|حفظ|إرفاق)/.test(txt);
@@ -4025,6 +4026,7 @@ function enhanceWitness(){
  if(isMgr()){var old=$("#twSchoolWitness");if(old)old.remove();return}
  $$("[data-attach-id]").forEach(function(el){
   var att=(typeof state!=="undefined"&&state.attachments)?state.attachments[el.dataset.attachId]:null;
+  if(!att&&/^(rec_|ev_)/.test(el.dataset.attachId)){el.style.display="";el.classList.add("tw-witness-empty");var sp0=el.querySelector("span");if(sp0)sp0.textContent="عرض الشاهد";el.title="لا يوجد شاهد مرفق بعد في هذا البند";return}
   if(!att){el.style.display="none";return}
   el.style.display="";
   el.classList.remove("tw-witness-empty");
