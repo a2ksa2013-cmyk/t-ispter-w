@@ -3865,5 +3865,163 @@ window.__tw={readiness:readiness,isManager:isManager,cloudPush:cloudPush,cloudPu
 })();
 
 </script>
+
+<style>
+/* صفة الدخول بالغلاف + عرض الشاهد + بنك الأسئلة — بنفس تنسيق التطبيق */
+#coverLoginSelect{width:100%;max-width:320px;height:38px;margin-top:8px;border-radius:999px;border:1.5px solid #fff5dc;background:rgba(52,6,29,.55);color:#fff0f6;font:inherit;font-size:13.5px;font-weight:800;text-align:center;cursor:pointer}
+#coverLoginSelect option{background:#5b1136;color:#fff0f6;font-weight:700}
+.tw-witness-empty{opacity:.75}
+.qb-group{margin-top:10px}
+.qb-group-title{font-size:14px;font-weight:800;color:var(--maroon-dark);margin:0 0 6px}
+.qb-q{border:1px solid var(--border);border-radius:10px;padding:8px 9px;margin-bottom:8px;background:#fff9fb}
+.qb-q-text{font-size:13px;font-weight:800;color:var(--maroon-dark);line-height:1.7;margin-bottom:6px}
+.qb-opts{display:grid;gap:6px}
+.qb-opt{width:100%;text-align:right;font:inherit;font-size:12.5px;font-weight:700;line-height:1.6;padding:7px 10px;border-radius:9px;border:1px solid var(--border);background:#fff;color:var(--maroon-dark);cursor:pointer}
+.qb-opt.qb-correct{background:#e3f4e8;border-color:#2e7d4f;color:#14532d}
+.qb-opt.qb-wrong{background:#fde8e8;border-color:#b42318;color:#7a271a}
+.qb-mark{font-size:11.5px;font-weight:800;margin-top:6px}
+.qb-mark.ok{color:#14532d}.qb-mark.no{color:#7a271a}
+</style>
+<script>
+/* طبقة: صفة الدخول بالغلاف + عرض الشاهد للمشاهدة + بنك الأسئلة */
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var ROLE_KEY="tispter_role",CODE_KEY="tispter_manager_code",QB_KEY="tispter_qb_answers";
+function isMgr(){try{return localStorage.getItem(ROLE_KEY)==="manager"}catch(e){return false}}
+function mgrCode(){try{return localStorage.getItem(CODE_KEY)||"800800"}catch(e){return "800800"}}
+function toast(m){if(typeof showToast==="function")showToast(m);else alert(m)}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+/* ===== ١) صفة الدخول بالغلاف ===== */
+function syncCoverLogin(){
+ var enter=$("#btnEnterApp");if(!enter)return;
+ var sel=$("#coverLoginSelect");
+ if(!sel){
+  sel=document.createElement("select");sel.id="coverLoginSelect";sel.setAttribute("aria-label","صفة الدخول");
+  var pill=$("#twReadyPill");
+  if(pill&&pill.parentElement===enter.parentElement)enter.parentElement.insertBefore(sel,pill);
+  else enter.parentElement.appendChild(sel);
+  sel.addEventListener("change",function(){
+   var v=sel.value;
+   if(v==="manager"&&!isMgr()){
+    var c=prompt("دخول المديرة فقط لإضافة المرفقات وتعديلها.\nأدخلي رمز المديرة:","");
+    if(c!==null&&c.trim()===mgrCode()){try{localStorage.setItem(ROLE_KEY,"manager")}catch(e){}toast("تم تفعيل وضع المديرة")}
+    else if(c!==null)toast("الرمز غير صحيح");
+   }else if(v==="lock"){
+    try{localStorage.removeItem(ROLE_KEY)}catch(e){}
+    toast("تم القفل — أنت الآن مشاهدة: عرض الشاهد فقط دون إضافة أو تعديل");
+   }else if(v==="change"){
+    var a=prompt("أدخلي رمز مديرة جديداً من ٤ أرقام فأكثر:","");
+    if(a!==null){a=a.trim();if(/^\d{4,}$/.test(a)){try{localStorage.setItem(CODE_KEY,a)}catch(e){}toast("تم تغيير رمز المديرة")}else toast("الرمز يجب أن يكون ٤ أرقام فأكثر")}
+   }
+   if(typeof window.render==="function")window.render();else syncCoverLogin();
+  });
+ }
+ var want=isMgr()
+  ?'<option value="manager">صفة الدخول: المديرة</option><option value="lock">قفل (مشاهدة)</option><option value="change">تغيير رمز المديرة</option>'
+  :'<option value="viewer">صفة الدخول: مشاهدة</option><option value="manager">دخول المديرة بالرمز</option>';
+ if(sel.innerHTML!==want)sel.innerHTML=want;
+ sel.value=isMgr()?"manager":"viewer";
+}
+/* ===== ٢) عرض الشاهد للمشاهدة: ظاهر دائماً ===== */
+function enhanceWitness(){
+ if(isMgr()){var old=$("#twSchoolWitness");if(old)old.remove();return}
+ $$("[data-attach-id]").forEach(function(el){
+  var att=(typeof state!=="undefined"&&state.attachments)?state.attachments[el.dataset.attachId]:null;
+  el.style.display="";
+  el.classList.toggle("tw-witness-empty",!att);
+  var sp=el.querySelector("span");if(sp)sp.textContent="عرض الشاهد";
+  el.title=att?att.name:"لا يوجد شاهد مرفق بعد";
+ });
+ var fileBtn=$("#btnSchoolAttachFile");
+ if(fileBtn&&!$("#twSchoolWitness")){
+  var vb=document.createElement("button");vb.type="button";vb.id="twSchoolWitness";vb.className=fileBtn.className||"mini-btn";
+  vb.innerHTML="<span>عرض الشاهد</span>";
+  fileBtn.parentElement.insertBefore(vb,fileBtn.nextSibling);
+ }
+ var w=$("#twSchoolWitness");
+ if(w){var sa=(typeof state!=="undefined")?state.schoolAttach:null;w.classList.toggle("tw-witness-empty",!sa);w.title=sa?sa.name:"لا يوجد شاهد مرفق بعد"}
+}
+document.addEventListener("click",function(e){
+ if(isMgr())return;
+ var el=e.target.closest("[data-attach-id]");
+ if(el){
+  var att=(typeof state!=="undefined"&&state.attachments)?state.attachments[el.dataset.attachId]:null;
+  if(!att){e.preventDefault();e.stopImmediatePropagation();toast("لا يوجد شاهد مرفق بعد في هذا البند")}
+  return;
+ }
+ if(e.target.closest("#twSchoolWitness")){
+  e.preventDefault();e.stopImmediatePropagation();
+  var sa=(typeof state!=="undefined")?state.schoolAttach:null;
+  if(sa&&sa.dataUrl){var win=window.open("","_blank");if(win){win.document.write("<title>"+esc(sa.name)+"</title><iframe src=\""+sa.dataUrl+"\" style=\"border:0;width:100%;height:100vh\"></iframe>");win.document.close()}else toast("اسمحي بالنوافذ المنبثقة لعرض الشاهد")}
+  else if(sa)toast("الشاهد المرفق: "+sa.name+" — المحتوى محفوظ في سحابة المدرسة");
+  else toast("لا يوجد شاهد مرفق بعد");
+ }
+},true);
+/* ===== ٣) بنك الأسئلة ===== */
+var QUESTION_BANK=[{"role": "مديرة المدرسة", "questions": [{"id": "qb_p1", "q": "على ماذا تُبنى الخطة التشغيلية للمدرسة؟", "options": ["التقويم الذاتي ونواتج التعلم وأولويات التحسين", "رغبات فردية دون بيانات", "نسخ خطة مدرسة أخرى", "الأنشطة المتاحة فقط"], "answer": 0}, {"id": "qb_p2", "q": "كيف تتابع تنفيذ خطة التحسين؟", "options": ["بنهاية العام فقط", "بمؤشرات ومسؤول وموعد ومراجعة دورية موثقة", "بالانطباع العام", "عند طلب الإدارة فقط"], "answer": 1}, {"id": "qb_p3", "q": "ما أساس استقطاب الكوادر وتوزيع المهام؟", "options": ["الأقدمية فقط", "القرب الشخصي", "الاحتياج الفعلي والكفايات والأداء", "من يطلب أولاً"], "answer": 2}, {"id": "qb_p4", "q": "كيف تُصرف ميزانية المدرسة؟", "options": ["حسب الأولويات المرتبطة بالخطة مع توثيق ومتابعة أثر", "بالتساوي على الجميع", "على المظاهر أولاً", "دون خطة مسبقة"], "answer": 0}, {"id": "qb_p5", "q": "ما مؤشر نجاح خطة التعلم الإلكتروني؟", "options": ["عدد الأجهزة فقط", "توظيف المنصات وقياس أثرها في تعلم الطالبةةات", "كثرة الروابط المرسلة", "وجود حسابات للمعلمةين"], "answer": 1}, {"id": "qb_p6", "q": "عند انخفاض نتائج نافس، ما الإجراء الأول؟", "options": ["لوم الطالبةةات", "إخفاء النتائج", "تحليل الفجوات وبناء خطة علاجية ومتابعتها", "زيادة الاختبارات فقط"], "answer": 2}, {"id": "qb_p7", "q": "هدف مجتمعات التعلم المهنية؟", "options": ["تبادل الخبرات وتحسين ممارسات التدريس بناء على الأدلة", "اجتماعات شكلية", "توزيع أعمال إدارية", "إعداد محاضر فقط"], "answer": 0}, {"id": "qb_p8", "q": "كيف تُبنى شراكة فاعلة مع الأسرة؟", "options": ["رسائل عامة متباعدة", "تواصل منتظم ومشاركة في متابعة تعلم البنات وسلوكهن", "دعوة عند المشكلات فقط", "نشر صور الأنشطة"], "answer": 1}, {"id": "qb_p9", "q": "ما ركيزة الأمن والسلامة في المدرسة؟", "options": ["وجود طفايات فقط", "خطط إخلاء وتدريب وصيانة وقائية ومتابعة موثقة", "إغلاق المخارج", "تنبيه شفهي سنوي"], "answer": 1}, {"id": "qb_p10", "q": "كيف تحفّز المعلمةات على التطوير المهني؟", "options": ["بالعقوبات", "بتجاهل المتميزين", "بخطط تطوير فردية وتقدير ومجتمعات تعلم", "بمهام إضافية دون دعم"], "answer": 2}, {"id": "qb_p11", "q": "كيف توظّف البيانات في اتخاذ القرار؟", "options": ["تحليل مؤشرات الحضور والتحصيل والسلوك وربطها بإجراءات تحسين", "حفظها في ملفات فقط", "عرضها دون تحليل", "الاعتماد على الذاكرة"], "answer": 0}, {"id": "qb_p12", "q": "ما صفة التقويم الذاتي الجيد؟", "options": ["مبالغة في التقدير", "صدق مبني على شواهد ومؤشرات وخطة تحسين", "نسخ تقويم سابق", "تقدير بلا أدلة"], "answer": 1}]}, {"role": "الموجهة الطالبةةاتية", "questions": [{"id": "qb_c1", "q": "كيف تُعزَّز القيم والهوية لدى الطالبةةات؟", "options": ["بأنشطة مقصودة وقدوة ومتابعة أثرها", "بلوحات فقط", "بمحاضرة سنوية", "بتركها للأسرة وحدها"], "answer": 0}, {"id": "qb_c2", "q": "ما التعامل الصحيح مع التنمر؟", "options": ["تجاهله حتى ينتهي", "وقاية واكتشاف مبكر وتدخل وتوثيق ومتابعة", "معاقبة الجميع", "نقل الطالبةة فوراً"], "answer": 1}, {"id": "qb_c3", "q": "كيف تُدار قواعد السلوك بفاعلية؟", "options": ["عقوبات فقط", "قواعد إيجابية معلنة وتعزيز ومتابعة عادلة", "تغييرها كل أسبوع", "تركها دون إعلان"], "answer": 1}, {"id": "qb_c4", "q": "ما إجراء تحسين المواظبة؟", "options": ["رصد مبكر للغياب وتواصل مع الأسرة ودراسة الأسباب", "خصم درجات فقط", "انتظار نهاية الفصل", "إعلان أسماء الغائبين"], "answer": 0}, {"id": "qb_c5", "q": "كيف تُشرك الأسرة في الإرشاد؟", "options": ["عند الأزمات فقط", "تواصل منتظم وخطط مشتركة لمتابعة الطالبةة", "رسائل تحذير فقط", "اجتماع سنوي عام"], "answer": 1}, {"id": "qb_c6", "q": "كيف تدعم الطالبةةات المتعثرين دراسياً؟", "options": ["تشخيص أسباب التعثر وخطة دعم ومتابعة تقدمهن", "إعادة الاختبار فقط", "مقارنتهن بزملائهم", "تركهن للمعلمة وحده"], "answer": 0}, {"id": "qb_c7", "q": "ما أساس التعامل مع الحالة الفردية؟", "options": ["نشر تفاصيلها", "سرية تامة وخطة إرشادية ومتابعة موثقة", "حكم سريع من موقف واحد", "إحالة فورية دائماً"], "answer": 1}, {"id": "qb_c8", "q": "هدف التوجيه الأكاديمي والمهني؟", "options": ["اختيار مسار الطالبةة عنها", "مساعدتها على اكتشاف ميولها واتخاذ قرار مستنير", "توجيه الجميع لمسار واحد", "تأجيله لنهاية المرحلة"], "answer": 1}, {"id": "qb_c9", "q": "متى تُحال الحالة لجهة مختصة؟", "options": ["عند تجاوزها اختصاص المدرسة أو وجود خطر على الطالبةة", "في كل حالة بسيطة", "لا تُحال أبداً", "عند طلب الزملاء"], "answer": 0}, {"id": "qb_c10", "q": "كيف تعالج الغياب المتكرر؟", "options": ["بالتهديد فقط", "دراسة الأسباب مع الأسرة وخطة تدخل ومتابعة", "تجاهله إن كان متفوقاً", "حسمه بإنذار واحد"], "answer": 1}, {"id": "qb_c11", "q": "كيف ترعى الطالبةةات المتفوقين والموهوبين؟", "options": ["تكليفهم بمهام إضافية مملة", "برامج إثرائية ومسابقات ومتابعة نموهن", "تركهن دون دعم", "مقارنتهن بغيرهم"], "answer": 1}, {"id": "qb_c12", "q": "كيف تقيس أثر البرامج الإرشادية؟", "options": ["بعدّ الحضور فقط", "بمؤشرات قبلية وبعدية في السلوك والمواظبة والتحصيل", "بانطباع المنفذ", "بعدد الصور الموثقة"], "answer": 1}]}];
+function qbAnswers(){try{return JSON.parse(localStorage.getItem(QB_KEY)||"{}")}catch(e){return {}}}
+function buildQuestionBankCard(){
+ var ans=qbAnswers(),all=[],groups=QUESTION_BANK;
+ groups.forEach(function(g){g.questions.forEach(function(q){all.push(q)})});
+ var answered=all.filter(function(q){return ans[q.id]!==undefined});
+ var correct=answered.filter(function(q){return ans[q.id]===q.answer}).length;
+ var pct=all.length?Math.round(correct/all.length*100):0;
+ var card=document.createElement("section");card.className="section-card";card.id="twQuestionBank";
+ var html='<div class="section-head"><h2 class="section-title">بنك أسئلة المديرة والموجهة الطلابية</h2><div class="mini-actions">'
+  +'<button type="button" class="mini-btn" data-qb-print>طباعة</button>'
+  +'<button type="button" class="mini-btn" data-qb-reset>إعادة المحاولة</button>'
+  +'<span class="tag">النتيجة: '+correct+' من '+all.length+' ('+pct+'٪) • أُجيب '+answered.length+'</span></div></div>';
+ groups.forEach(function(g){
+  html+='<div class="qb-group"><h3 class="qb-group-title">أسئلة '+esc(g.role)+'</h3>';
+  g.questions.forEach(function(q,qi){
+   var chosen=ans[q.id];
+   html+='<div class="qb-q"><div class="qb-q-text">'+(qi+1)+'. '+esc(q.q)+'</div><div class="qb-opts">';
+   q.options.forEach(function(o,oi){
+    var cls="qb-opt";
+    if(chosen!==undefined){if(oi===q.answer)cls+=" qb-correct";else if(oi===chosen)cls+=" qb-wrong"}
+    html+='<button type="button" class="'+cls+'" data-qb-q="'+q.id+'" data-qb-o="'+oi+'">'+esc(o)+'</button>';
+   });
+   html+='</div>';
+   if(chosen!==undefined)html+=chosen===q.answer?'<div class="qb-mark ok">صح ✓</div>':'<div class="qb-mark no">خطأ ✗ — الإجابة الصحيحة مظللة بالأخضر</div>';
+   html+='</div>';
+  });
+  html+='</div>';
+ });
+ card.innerHTML=html;
+ card.addEventListener("click",function(e){
+  var opt=e.target.closest("[data-qb-q]");
+  if(opt){var a=qbAnswers();a[opt.dataset.qbQ]=parseInt(opt.dataset.qbO,10);try{localStorage.setItem(QB_KEY,JSON.stringify(a))}catch(err){}
+   var fresh=buildQuestionBankCard();card.parentElement.replaceChild(fresh,card);return}
+  if(e.target.closest("[data-qb-reset]")){try{localStorage.removeItem(QB_KEY)}catch(err){}
+   var f2=buildQuestionBankCard();card.parentElement.replaceChild(f2,card);toast("تمت إعادة المحاولة");return}
+  if(e.target.closest("[data-qb-print]")){if(typeof printCurrentSection==="function")printCurrentSection("بنك الأسئلة");else window.print()}
+ });
+ return card;
+}
+function ensureDrawerQB(){
+ if($("#twDrawerQB"))return;
+ var interviewBtn=$('[data-view="interview"]');if(!interviewBtn)return;
+ var btn=interviewBtn.cloneNode(true);btn.id="twDrawerQB";btn.removeAttribute("data-view");btn.classList.remove("active");
+ var spans=btn.querySelectorAll("span");
+ for(var i=spans.length-1;i>=0;i--){if(spans[i].textContent.trim()){spans[i].textContent="بنك الأسئلة";break}}
+ interviewBtn.parentElement.insertBefore(btn,interviewBtn.nextSibling);
+ btn.addEventListener("click",function(){if(typeof window.selectView==="function")window.selectView("questionbank")});
+}
+function afterRender(){
+ syncCoverLogin();ensureDrawerQB();enhanceWitness();
+ var vp=$("#contentViewport");if(!vp||typeof state==="undefined")return;
+ if(state.view==="questionbank"&&!$("#twQuestionBank",vp)){vp.innerHTML="";vp.appendChild(buildQuestionBankCard())}
+ else if(state.view==="interview"&&!$("#twQuestionBank",vp)){vp.appendChild(buildQuestionBankCard())}
+ var qb=$("#twDrawerQB");if(qb)qb.classList.toggle("active",state.view==="questionbank");
+}
+var prevRender=window.render;
+window.render=function(){prevRender();afterRender()};
+syncCoverLogin();ensureDrawerQB();
+if(typeof state!=="undefined"&&state.view==="questionbank")window.render();else afterRender();
+window.__tw2={syncCoverLogin:syncCoverLogin,buildQuestionBankCard:buildQuestionBankCard,questionCount:QUESTION_BANK.reduce(function(a,g){return a+g.questions.length},0)};
+})();
+</script>
+
 </body>
 </html>
